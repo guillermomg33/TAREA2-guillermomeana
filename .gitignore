@@ -1,0 +1,12 @@
+# Compilados de Maven
+target/
+
+# IntelliJ IDEA (ficheros locales de cada equipo)
+.idea/workspace.xml
+.idea/shelf/
+*.iml
+out/
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -29,10 +29,16 @@ public class Main {
     }
 
     private static void cargarProperties() {
-        try {
-            properties.load(new BufferedReader(new FileReader("application.properties")));
-        } catch (Exception e) {
-            System.out.println("Error: " + e.getMessage());
+        // El fichero está en src/main/resources, así que Maven lo copia al classpath
+        // y lo leemos como recurso (funciona igual desde el IDE y desde el .jar)
+        try (InputStream is = Main.class.getClassLoader().getResourceAsStream("application.properties")) {
+            if (is == null) {
+                System.out.println("Error: no se encontró application.properties en el classpath.");
+                return;
+            }
+            properties.load(new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            System.out.println("Error al cargar application.properties: " + e.getMessage());
         }
     }
 

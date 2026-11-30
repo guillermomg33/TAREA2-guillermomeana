@@ -7,7 +7,9 @@
 
 package entidades;
 
-public class Empleado {
+public abstract class Empleado {
+	// Es abstracta porque no existe nadie que sea "solo empleado":
+	// todos son Secretariado, Enfermeria o Cirujano
 	private Long id;
 	private String nombre;
 	private String apellidos;
@@ -15,6 +17,10 @@ public class Empleado {
 	private String email;
 	private String nifNie;
 	private String direccion;
+
+	// Relación Empleado - Credenciales (1 - 1)
+	// Se asignan después de crear el empleado, al registrarlo en el sistema
+	private Credenciales credenciales;
 	
 	public Empleado() {
 		
@@ -85,5 +91,13 @@ public class Empleado {
 
 	public void setDireccion(String direccion) {
 		this.direccion = direccion;
+	}
+
+	public Credenciales getCredenciales() {
+		return credenciales;
+	}
+
+	public void setCredenciales(Credenciales credenciales) {
+		this.credenciales = credenciales;
 	}
 }

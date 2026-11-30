@@ -15,8 +15,11 @@ public class Historial {
 	private String descripcion;
 	
 	// Relación Historial - Alergias
-	// Asociación (1 - n)
-	// Un Historial puede tener 0, 1 o muchas Alergias
+	// Asociación (n - m)
+	// Un Historial puede tener 0, 1 o muchas Alergias, y una misma Alergia
+	// (que es un catálogo) puede aparecer en muchos Historiales.
+	// OJO: el Historial se guarda en la BD, pero las Alergias NO: viven en ficheros .dat,
+	// y el vínculo historial -> alergias también (historiales/historial_<num>.dat)
 	private Set<Alergia> listaAlergias;
 
 	public Historial(long numHistoria, String descripcion) {

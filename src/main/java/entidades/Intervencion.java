@@ -8,14 +8,22 @@
 package entidades;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class Intervencion extends Cita {
-	// Lo mismo que Revision
+	// Hereda de Cita igual que Revision, pero añade la duración y los cirujanos
 	private int duracionMinutos;
 
-	public Intervencion(long id, LocalDateTime fechaHora, int duracionMinutos, String anotacion) {
-		super(id, fechaHora, anotacion);
+	// Relación Intervencion - Cirujano (n - m)
+	// En una intervención participan entre 1 y 2 cirujanos/as.
+	// Ese mínimo y máximo se valida en la capa de servicio, no aquí.
+	private Set<Cirujano> cirujanos;
+
+	public Intervencion(long id, LocalDateTime fechaHora, int duracionMinutos, String anotacion, Enfermeria enfermero) {
+		super(id, fechaHora, anotacion, enfermero);
 		this.duracionMinutos = duracionMinutos;
+		this.cirujanos = new LinkedHashSet<>();
 	}
 
 	public int getDuracionMinutos() {
@@ -24,6 +32,14 @@ public class Intervencion extends Cita {
 
 	public void setDuracionMinutos(int duracionMinutos) {
 		this.duracionMinutos = duracionMinutos;
+	}
+
+	public Set<Cirujano> getCirujanos() {
+		return cirujanos;
+	}
+
+	public void setCirujanos(Set<Cirujano> cirujanos) {
+		this.cirujanos = cirujanos;
 	}
 	
 	

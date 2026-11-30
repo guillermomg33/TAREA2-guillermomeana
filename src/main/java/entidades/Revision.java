@@ -10,10 +10,10 @@ package entidades;
 import java.time.LocalDateTime;
 
 public class Revision extends Cita {
-	// Extiende de Cita por lo que implementa id y fechaHora
+	// Extiende de Cita por lo que hereda id, fechaHora, anotacion y enfermero
 	// No tiene atributos únicos, solo está para diferenciarlo de Intervencion
 
-	public Revision(long id, LocalDateTime fechaHora, String anotacion) {
-		super(id, fechaHora, anotacion);
+	public Revision(long id, LocalDateTime fechaHora, String anotacion, Enfermeria enfermero) {
+		super(id, fechaHora, anotacion, enfermero);
 	}
 }

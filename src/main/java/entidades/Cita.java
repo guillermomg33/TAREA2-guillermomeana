@@ -16,15 +16,21 @@ public abstract class Cita {
 	private Long id;
 	private LocalDateTime fechaHora;
 	private String anotacion;
+
+	// Relación Cita - Enfermeria (n - 1)
+	// En toda cita (revisión o intervención) hay siempre un/a enfermero/a,
+	// que es quien escribe la anotación en el informe del tratamiento
+	private Enfermeria enfermero;
 	
 	// Formato para LocalDateTime
 	public static final DateTimeFormatter FORMATO_FECHA_HORA =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-	public Cita(long id, LocalDateTime fechaHora, String anotacion) {
+	public Cita(long id, LocalDateTime fechaHora, String anotacion, Enfermeria enfermero) {
 		this.id = id;
 		this.fechaHora = fechaHora;
 		this.anotacion = anotacion;
+		this.enfermero = enfermero;
 	}
 
 	public Long getId() {
@@ -49,5 +55,13 @@ public abstract class Cita {
 
 	public void setAnotacion(String anotacion) {
 		this.anotacion = anotacion;
+	}
+
+	public Enfermeria getEnfermero() {
+		return enfermero;
+	}
+
+	public void setEnfermero(Enfermeria enfermero) {
+		this.enfermero = enfermero;
 	}
 }
