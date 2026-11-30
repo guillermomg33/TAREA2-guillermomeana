@@ -18,6 +18,7 @@ public class Main {
     static Sesion sesionActual = new Sesion("", "", Perfil.INVITADO);
     static final Path RUTA_CREDENCIALES = FileSystems.getDefault().getPath("credenciales.txt");
     static final Path RUTA_ALERGIAS = FileSystems.getDefault().getPath("alergias/");
+    
     // Cargamos el archivo .properties
     static Properties properties = new Properties();
 
@@ -29,8 +30,8 @@ public class Main {
     }
 
     private static void cargarProperties() {
-        // El fichero está en src/main/resources, así que Maven lo copia al classpath
-        // y lo leemos como recurso (funciona igual desde el IDE y desde el .jar)
+    	// application.properties está en src/main/resources
+    	// Al hacerlo así Maven lo copia directamente al classpath
         try (InputStream is = Main.class.getClassLoader().getResourceAsStream("application.properties")) {
             if (is == null) {
                 System.out.println("Error: no se encontró application.properties en el classpath.");

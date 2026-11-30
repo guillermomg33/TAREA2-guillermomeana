@@ -8,8 +8,9 @@
 package entidades;
 
 public abstract class Empleado {
-	// Es abstracta porque no existe nadie que sea "solo empleado":
-	// todos son Secretariado, Enfermeria o Cirujano
+	// Es abstracta, tiene que especificarse
+	// Pueden ser Secretariado, Enfermeria o Cirujano,
+	// pero no Empleado como tal
 	private Long id;
 	private String nombre;
 	private String apellidos;
