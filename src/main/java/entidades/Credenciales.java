@@ -10,10 +10,10 @@ package entidades;
 import enums.Perfil;
 
 public class Credenciales {
-	// Credenciales de acceso de un empleado (tabla 'credenciales' en la BD).
+	// Credenciales de acceso de un empleado
 	// Relación Empleado - Credenciales (1 - 1): cada empleado tiene unas únicas credenciales.
-	// El perfil se guarda aquí para que el login sepa directamente qué Sesion crear.
-	// El Admin NO tiene Credenciales en la BD: las suyas están en application.properties.
+	// El perfil se guarda aquí para que el login sepa directamente qué sesión crear
+	// El Admin no tiene Credenciales en la BD, las suyas están en application.properties.
 	private String usuario;
 	private String password;
 	private Perfil perfil;

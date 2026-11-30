@@ -11,12 +11,13 @@ public class Tratamiento {
 	private boolean consentimiento = false;
 	
 	// Carga ligera
-	// Lo 'mínimo', permite asociar de forma rápida Pa con Tr
+	// Lo 'mínimo', permite asociar de forma rápida Paciente con Tratamiento
 	// ID foránea, ya que Tratamiento depende de Paciente
 	private Long idpaciente;
 	
 	// Carga pesada
-	// Nos permite acceder al Paciente entero desde Tr, e.g., acceder a su NIE
+	// Nos permite acceder al Paciente entero desde Tratamiento, e.g., acceder a su NIE
+	// En este caso no nos interesa, simplemente queremos asociar uno al otro
 	// private Paciente paciente;
 	
 	// Con estos dos codificamos el '1' de multiplicidad

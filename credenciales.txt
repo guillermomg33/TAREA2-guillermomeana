@@ -5,3 +5,4 @@ alberto|alberto|Alberto García|enfermeria
 michael|Michael_33|Michael Lays|enfermeria
 sonya|sonya|Sonya Ladowick|enfermeria
 usrPrueba|passPrueba|a a|secretariado
+Usuario|321|a a|enfermeria

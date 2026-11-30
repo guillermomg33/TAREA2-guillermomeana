@@ -8,9 +8,9 @@
 package enums;
 
 public enum Especialidad {
-	// Cada especialidad lleva su id y su nombre único, tal y como pide el enunciado.
-	// Los ids coinciden con los de la tabla catálogo 'especialidad' de la BD,
-	// así que para guardar o leer de la BD basta con usar getId() / desdeId().
+	// Cada especialidad lleva el nombre y un id
+	// Al poner un id a cada uno podemos usarlo rápidamente en la BD,
+	// por ejemplo con getId()
 	ODONTOLOGIA(1, "Odontología"),
 	FISIOTERAPIA(2, "Fisioterapia"),
 	GINECOLOGIA(3, "Ginecología"),
