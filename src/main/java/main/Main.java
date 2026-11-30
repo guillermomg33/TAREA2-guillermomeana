@@ -8,6 +8,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.*;
 import java.util.stream.Stream;
 
+import dao.ConexionBD;
 import entidades.*;
 import enums.*;
 
@@ -64,6 +65,8 @@ public class Main {
                         break;
                     case 2:
                         System.out.println("Saliendo del programa...");
+                        // Cerramos la única conexión con la BD antes de salir
+                        ConexionBD.cerrarConexion();
                         break;
                     default:
                         System.out.println("Por favor, introduce un número válido (1 - 2).");
