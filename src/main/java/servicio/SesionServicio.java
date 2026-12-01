@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.util.Properties;
 
 import dao.CredencialesDAO;
@@ -31,7 +32,11 @@ public class SesionServicio {
 	 * Comprueba el usuario y la contraseña e inicia la sesión
 	 * Devuelve true si son correctos y false si no
 	 */
-	public boolean login(String usuario, String password) throws IOException {
+	public boolean login(String usuario, String password) throws SQLException {
+		// Un usuario autenticado no puede volver a hacer login sin cerrar antes su sesión
+		if (sesionActual.getPerfil() != Perfil.INVITADO) {
+			throw new IllegalStateException("ya hay una sesión iniciada, ciérrela antes de volver a entrar.");
+		}
 		if (usuario.isEmpty() || password.isEmpty()) {
 			throw new IllegalArgumentException("no ha escrito el usuario o la contraseña, inténtelo de nuevo.");
 		}
@@ -43,7 +48,7 @@ public class SesionServicio {
 			return true;
 		}
 
-		// Si no es el Admin, buscamos entre las credenciales de los empleados
+		// Si no es el Admin, buscamos sus credenciales en la BD
 		Sesion sesion = credencialesDAO.buscar(usuario, password);
 		if (sesion == null) {
 			return false;

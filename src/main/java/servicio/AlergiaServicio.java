@@ -25,11 +25,18 @@ public class AlergiaServicio {
 
 	/**
 	 * Crea una alergia nueva junto con su medicamento y la guarda
-	 * El ID es el siguiente al número de alergias que ya hay guardadas
+	 * Alergia y medicamento comparten el mismo ID (relación 1 - 1)
 	 */
 	public Alergia crearAlergia(String nombreAlergia, String nombreMedicamento,
 			String principioActivo, double dosisMaxima) throws IOException {
-		long id = alergiaDAO.contar() + 1;
+		if (Validador.estaVacio(nombreAlergia) || Validador.estaVacio(nombreMedicamento)
+				|| Validador.estaVacio(principioActivo)) {
+			throw new IllegalArgumentException("todos los campos son obligatorios.");
+		}
+		if (dosisMaxima <= 0) {
+			throw new IllegalArgumentException("la dosis máxima tiene que ser mayor que 0.");
+		}
+		long id = alergiaDAO.siguienteId();
 		Medicamento medicamento = new Medicamento(id, nombreMedicamento, principioActivo, dosisMaxima);
 		Alergia alergia = new Alergia(id, nombreAlergia, medicamento);
 		alergiaDAO.guardar(alergia);
@@ -37,7 +44,7 @@ public class AlergiaServicio {
 	}
 
 	/**
-	 * Devuelve la alergia con ese ID, o null si no existe.
+	 * Devuelve la alergia con ese ID, o null si no existe
 	 */
 	public Alergia buscarAlergia(long id) throws IOException {
 		return alergiaDAO.buscarPorId(id);

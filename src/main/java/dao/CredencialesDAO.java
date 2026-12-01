@@ -7,37 +7,35 @@
 
 package dao;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
-import entidades.Credenciales;
-import entidades.Empleado;
 import entidades.Sesion;
 import enums.Perfil;
 
 public class CredencialesDAO {
-	// De momento las credenciales siguen en credenciales.txt, como en la Tarea 1
-	// Formato de cada línea: usuario|contraseña|nombre apellidos|rol
-	private static final Path RUTA_CREDENCIALES = Path.of("credenciales.txt");
+	// Consultas sobre la tabla credenciales
+	// Los INSERT se hacen junto con el empleado, en EmpleadoDAO
 
 	/**
-	 * Busca el usuario y la contraseña en el fichero.
-	 * Devuelve la Sesion de ese usuario si coinciden, o null si no hay ninguno.
+	 * Busca un usuario con esa contraseña
+	 * Si existe devuelve su Sesion, y si no, null
 	 */
-	public Sesion buscar(String usuario, String password) throws IOException {
-		try (BufferedReader br = Files.newBufferedReader(RUTA_CREDENCIALES)) {
-			String linea;
-			while ((linea = br.readLine()) != null) {
-				String[] campos = linea.split("\\|");
-				if (campos.length == 4 && campos[0].equals(usuario) && campos[1].equals(password)) {
-					if (campos[3].equals("secretariado")) {
-						return new Sesion(usuario, campos[2], Perfil.SECRETARIADO);
-					} else if (campos[3].equals("enfermeria")) {
-						return new Sesion(usuario, campos[2], Perfil.ENFERMERIA);
-					}
+	public Sesion buscar(String usuario, String password) throws SQLException {
+		// Hacemos JOIN con empleado para sacar también su nombre
+		String sql = "SELECT c.perfil, e.nombre, e.apellidos "
+				+ "FROM credenciales c JOIN empleado e ON e.id = c.id_empleado "
+				+ "WHERE c.usuario = ? AND c.password = ?";
+		// Con PreparedStatement y '?' lo que escribe el usuario nunca se mezcla con el SQL
+		// Así evitamos la inyección SQL
+		try (PreparedStatement ps = ConexionBD.getConexion().prepareStatement(sql)) {
+			ps.setString(1, usuario);
+			ps.setString(2, password);
+			try (ResultSet rs = ps.executeQuery()) {
+				if (rs.next()) {
+					String nombreCompleto = rs.getString("nombre") + " " + rs.getString("apellidos");
+					return new Sesion(usuario, nombreCompleto, Perfil.valueOf(rs.getString("perfil")));
 				}
 			}
 		}
@@ -45,13 +43,16 @@ public class CredencialesDAO {
 	}
 
 	/**
-	 * Añade al final del fichero las credenciales del empleado.
+	 * Devuelve true si ya hay alguien con ese nombre de usuario
 	 */
-	public void guardar(Empleado empleado) throws IOException {
-		Credenciales credenciales = empleado.getCredenciales();
-		String rol = (credenciales.getPerfil() == Perfil.SECRETARIADO) ? "secretariado" : "enfermeria";
-		String linea = "\n" + credenciales.getUsuario() + "|" + credenciales.getPassword() + "|"
-				+ empleado.getNombre() + " " + empleado.getApellidos() + "|" + rol;
-		Files.writeString(RUTA_CREDENCIALES, linea, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+	public boolean existeUsuario(String usuario) throws SQLException {
+		try (PreparedStatement ps = ConexionBD.getConexion().prepareStatement(
+				"SELECT 1 FROM credenciales WHERE usuario = ?")) {
+			ps.setString(1, usuario);
+			try (ResultSet rs = ps.executeQuery()) {
+				// Si hay alguna fila, es que existe
+				return rs.next();
+			}
+		}
 	}
 }
