@@ -15,7 +15,6 @@ public class Sesion {
 	private Perfil perfil;
 	
 	public Sesion(String usuario, String nombre, Perfil perfil) {
-		super();
 		this.usuario = usuario;
 		this.nombre = nombre;
 		this.perfil = perfil;

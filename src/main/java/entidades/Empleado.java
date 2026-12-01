@@ -22,11 +22,7 @@ public abstract class Empleado {
 	// Relación Empleado - Credenciales (1 - 1)
 	// Se asignan después de crear el empleado, al registrarlo en el sistema
 	private Credenciales credenciales;
-	
-	public Empleado() {
-		
-	}
-	
+
 	public Empleado(Long id, String nombre, String apellidos, String telefono,
 			String email, String nifNie, String direccion) {
 		this.id = id;

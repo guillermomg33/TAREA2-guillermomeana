@@ -37,8 +37,8 @@ public enum Especialidad {
 	}
 
 	/**
-	 * Devuelve la especialidad con ese id, o null si no existe ninguna.
-	 * Útil al leer de la BD o al elegir una opción numérica en un menú.
+	 * Devuelve la especialidad con ese id, o null si no existe ninguna
+	 * Nos sirve al leer de la BD y al elegir una opción en un menú
 	 */
 	public static Especialidad desdeId(int id) {
 		for (Especialidad esp : values()) {
@@ -49,6 +49,7 @@ public enum Especialidad {
 		return null;
 	}
 
+	// Así al imprimir una especialidad sale "Cirugía plástica" y no "CIRUGIA_PLASTICA"
 	@Override
 	public String toString() {
 		return nombre;

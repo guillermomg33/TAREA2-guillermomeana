@@ -8,7 +8,6 @@
 package entidades;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public abstract class Cita {
 	// Es abstracta ya que hay 2 tipos de citas
@@ -21,10 +20,6 @@ public abstract class Cita {
 	// En toda cita (revisión o intervención) hay siempre un/a enfermero/a,
 	// que es quien escribe la anotación en el informe del tratamiento
 	private Enfermeria enfermero;
-	
-	// Formato para LocalDateTime
-	public static final DateTimeFormatter FORMATO_FECHA_HORA =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
 	public Cita(long id, LocalDateTime fechaHora, String anotacion, Enfermeria enfermero) {
 		this.id = id;

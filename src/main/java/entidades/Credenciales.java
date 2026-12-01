@@ -11,14 +11,12 @@ import enums.Perfil;
 
 public class Credenciales {
 	// Credenciales de acceso de un empleado
-	// Relación Empleado - Credenciales (1 - 1): cada empleado tiene unas únicas credenciales.
+	// Relación Empleado - Credenciales (1 - 1): cada empleado tiene unas únicas credenciales
 	// El perfil se guarda aquí para que el login sepa directamente qué sesión crear
-	// El Admin no tiene Credenciales en la BD, las suyas están en application.properties.
+	// El Admin no tiene Credenciales en la BD, las suyas están en application.properties
 	private String usuario;
 	private String password;
 	private Perfil perfil;
-
-	public Credenciales() {}
 
 	public Credenciales(String usuario, String password, Perfil perfil) {
 		this.usuario = usuario;
@@ -48,11 +46,5 @@ public class Credenciales {
 
 	public void setPerfil(Perfil perfil) {
 		this.perfil = perfil;
-	}
-
-	@Override
-	public String toString() {
-		// No mostramos la contraseña a propósito
-		return "Usuario: " + usuario + " (" + perfil + ")";
 	}
 }

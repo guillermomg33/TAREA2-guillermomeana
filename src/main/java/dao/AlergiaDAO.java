@@ -62,7 +62,7 @@ public class AlergiaDAO {
 
 	/**
 	 * Devuelve el id para una alergia nueva: el mayor que haya + 1
-	 * Así no se repite aunque se haya borrado algún fichero
+	 * Así nunca sobrescribimos el fichero de otra alergia
 	 */
 	public long siguienteId() throws IOException {
 		long mayor = 0;

@@ -10,17 +10,18 @@ package entidades;
 import java.io.Serializable;
 
 public class Medicamento implements Serializable {
+	// Igual que en Alergia, fijamos la versión para no romper los .dat
+	private static final long serialVersionUID = 1L;
+
 	private Long id;
 	private String nombre;
 	private String principioActivo;
 	private double dosisMax;
-	
-	// Relaciones con Alergia, pero a la hora de codificar
-	// aquí no tenemos que poner nada
-	
+
+	// La relación con Alergia se codifica en Alergia, aquí no hace falta nada
+
 	public Medicamento(long id, String nombre, String principioActivo,
 			double dosisMax) {
-		super();
 		this.id = id;
 		this.nombre = nombre;
 		this.principioActivo = principioActivo;

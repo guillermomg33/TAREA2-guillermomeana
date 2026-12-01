@@ -64,26 +64,40 @@ public class PacienteServicio {
 		return pacientes;
 	}
 
-	private void validar(Paciente paciente, long idExcluido) throws SQLException {
-		if (Validador.estaVacio(paciente.getNombre())) {
-			throw new IllegalArgumentException("el nombre es obligatorio.");
-		}
-		if (paciente.getFechaNac().isAfter(LocalDate.now())) {
-			throw new IllegalArgumentException("la fecha de nacimiento no puede ser futura.");
-		}
-		if (!Validador.esTelefonoValido(paciente.getTelefono())) {
-			throw new IllegalArgumentException("el teléfono debe tener 9 números.");
-		}
-		// El email es opcional, pero si lo han escrito tiene que ser válido
-		if (!Validador.estaVacio(paciente.getEmail()) && !Validador.esEmailValido(paciente.getEmail())) {
-			throw new IllegalArgumentException("el email no es válido.");
-		}
-		if (!Validador.esNifNieValido(paciente.getNifNie())) {
-			throw new IllegalArgumentException("el NIF/NIE no es válido (ej: 12345678Z o X1234567L).");
-		}
-		if (pacienteDAO.existeNif(paciente.getNifNie(), idExcluido)) {
+	/**
+	 * Formato correcto y que no lo tenga ya otro paciente
+	 * idExcluido es el propio paciente al modificarlo (0 si es nuevo), que ya tiene ese NIF
+	 */
+	public void comprobarNif(String nifNie, long idExcluido) throws SQLException {
+		Validador.comprobarNifNie(nifNie);
+		if (pacienteDAO.existeNif(nifNie, idExcluido)) {
 			throw new IllegalArgumentException("ya hay un paciente con ese NIF/NIE.");
 		}
+	}
+
+	/**
+	 * El email es opcional, pero si lo han escrito tiene que ser válido
+	 */
+	public void comprobarEmail(String email) {
+		if (!Validador.estaVacio(email)) {
+			Validador.comprobarEmail(email);
+		}
+	}
+
+	public void comprobarFechaNac(LocalDate fechaNac) {
+		if (fechaNac.isAfter(LocalDate.now())) {
+			throw new IllegalArgumentException("la fecha de nacimiento no puede ser futura.");
+		}
+	}
+
+	// La vista ya comprueba cada dato al pedirlo, pero lo volvemos a comprobar todo aquí
+	// El servicio no puede fiarse de quien le llame: es el último filtro antes de la BD
+	private void validar(Paciente paciente, long idExcluido) throws SQLException {
+		Validador.comprobarObligatorio(paciente.getNombre(), "el nombre");
+		comprobarFechaNac(paciente.getFechaNac());
+		Validador.comprobarTelefono(paciente.getTelefono());
+		comprobarEmail(paciente.getEmail());
+		comprobarNif(paciente.getNifNie(), idExcluido);
 	}
 
 	/**

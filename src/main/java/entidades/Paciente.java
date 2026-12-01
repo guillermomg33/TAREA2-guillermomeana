@@ -1,3 +1,10 @@
+/**
+* Clase Paciente.java
+*
+* @author GUILLERMO MEANA GONZÁLEZ
+* @version 1.0
+*/
+
 package entidades;
 
 import java.time.LocalDate;
@@ -12,22 +19,16 @@ public class Paciente {
 	private String email;
 	private String direccion;
 	private String nifNie;
-	
-	// Con esto modificamos el 'n' o 'muchos' de multiplicación
-	// Un '1' se haría con una variable simple
-	// Set es preferible para evitar duplicados
+
+	// Relación Paciente - Tratamiento (1 - n)
+	// El 'n' lo codificamos con una colección. Usamos Set para evitar duplicados
 	private Set<Tratamiento> listaTratamientos;
-	// En caso de carga ligera trabajaríamos con Long
-	// private Set<Long> listaIdsTratamientos; o similar
 
 	// Relación Paciente - Historial (1 - 1)
 	// Un paciente tiene un único historial
 	private Historial historial;
-	
-	public Paciente() {}
 
 	public Paciente(Long id, String nombre, LocalDate fechaNac, String telefono, String email, String direccion, String nifNie, Historial historial) {
-		super();
 		this.id = id;
 		this.nombre = nombre;
 		this.fechaNac = fechaNac;
@@ -110,6 +111,4 @@ public class Paciente {
 	public void setHistorial(Historial historial) {
 		this.historial = historial;
 	}
-	
-	
 }

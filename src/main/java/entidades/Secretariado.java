@@ -1,5 +1,5 @@
 /**
-* Clase Secretario.java
+* Clase Secretariado.java
 *
 * @author GUILLERMO MEANA GONZÁLEZ
 * @version 1.0

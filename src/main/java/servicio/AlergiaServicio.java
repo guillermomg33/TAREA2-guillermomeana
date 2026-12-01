@@ -29,17 +29,10 @@ public class AlergiaServicio {
 	 */
 	public Alergia crearAlergia(String nombreAlergia, String nombreMedicamento,
 			String principioActivo, double dosisMaxima) throws IOException {
-		if (Validador.estaVacio(nombreAlergia) || Validador.estaVacio(nombreMedicamento)
-				|| Validador.estaVacio(principioActivo)) {
-			throw new IllegalArgumentException("todos los campos son obligatorios.");
-		}
-		if (dosisMaxima <= 0) {
-			throw new IllegalArgumentException("la dosis máxima tiene que ser mayor que 0.");
-		}
 		long id = alergiaDAO.siguienteId();
 		Medicamento medicamento = new Medicamento(id, nombreMedicamento, principioActivo, dosisMaxima);
 		Alergia alergia = new Alergia(id, nombreAlergia, medicamento);
-		alergiaDAO.guardar(alergia);
+		guardarAlergia(alergia);
 		return alergia;
 	}
 
@@ -50,7 +43,23 @@ public class AlergiaServicio {
 		return alergiaDAO.buscarPorId(id);
 	}
 
+	/**
+	 * Valida la alergia y la guarda en su .dat
+	 * Sirve tanto para una alergia nueva como para una editada
+	 */
 	public void guardarAlergia(Alergia alergia) throws IOException {
+		validar(alergia);
 		alergiaDAO.guardar(alergia);
+	}
+
+	private void validar(Alergia alergia) {
+		Medicamento medicamento = alergia.getMedicamento();
+		if (Validador.estaVacio(alergia.getNombre()) || Validador.estaVacio(medicamento.getNombre())
+				|| Validador.estaVacio(medicamento.getPrincipioActivo())) {
+			throw new IllegalArgumentException("todos los campos son obligatorios.");
+		}
+		if (medicamento.getDosisMax() <= 0) {
+			throw new IllegalArgumentException("la dosis máxima tiene que ser mayor que 0.");
+		}
 	}
 }

@@ -30,23 +30,14 @@ public class EmpleadoServicio {
 	 * Si algo no es válido lanza IllegalArgumentException con el motivo, y no se guarda nada
 	 */
 	public void registrarEmpleado(Empleado empleado, String usuario, String password) throws SQLException {
-		// Datos personales
-		if (Validador.estaVacio(empleado.getNombre()) || Validador.estaVacio(empleado.getApellidos())
-				|| Validador.estaVacio(empleado.getDireccion())) {
-			throw new IllegalArgumentException("el nombre, los apellidos y la dirección son obligatorios.");
-		}
-		if (!Validador.esTelefonoValido(empleado.getTelefono())) {
-			throw new IllegalArgumentException("el teléfono debe tener 9 números.");
-		}
-		if (!Validador.esEmailValido(empleado.getEmail())) {
-			throw new IllegalArgumentException("el email no es válido.");
-		}
-		if (!Validador.esNifNieValido(empleado.getNifNie())) {
-			throw new IllegalArgumentException("el NIF/NIE no es válido (ej: 12345678Z o X1234567L).");
-		}
-		if (empleadoDAO.existeNif(empleado.getNifNie())) {
-			throw new IllegalArgumentException("ya hay un empleado con ese NIF/NIE.");
-		}
+		// La vista ya comprueba cada dato al pedirlo, pero lo volvemos a comprobar todo aquí
+		// El servicio no puede fiarse de quien le llame: es el último filtro antes de la BD
+		Validador.comprobarObligatorio(empleado.getNombre(), "el nombre");
+		Validador.comprobarObligatorio(empleado.getApellidos(), "los apellidos");
+		Validador.comprobarTelefono(empleado.getTelefono());
+		Validador.comprobarEmail(empleado.getEmail());
+		comprobarNif(empleado.getNifNie());
+		Validador.comprobarObligatorio(empleado.getDireccion(), "la dirección");
 
 		// Datos de su puesto
 		if (empleado instanceof Secretariado secretariado && secretariado.getAniosExperiencia() < 0) {
@@ -56,16 +47,8 @@ public class EmpleadoServicio {
 			throw new IllegalArgumentException("un cirujano tiene que tener al menos una especialidad.");
 		}
 
-		// Credenciales: sin vacíos, sin espacios, máximo 30 caracteres y usuario único
-		if (usuario.isEmpty() || password.isEmpty() || usuario.contains(" ") || password.contains(" ")) {
-			throw new IllegalArgumentException("el usuario y la contraseña no pueden estar vacíos ni tener espacios.");
-		}
-		if (usuario.length() > 30 || password.length() > 30) {
-			throw new IllegalArgumentException("el usuario y la contraseña no pueden tener más de 30 caracteres.");
-		}
-		if (credencialesDAO.existeUsuario(usuario)) {
-			throw new IllegalArgumentException("el nombre de usuario '" + usuario + "' ya existe.");
-		}
+		comprobarUsuario(usuario);
+		comprobarPassword(password);
 		empleado.setCredenciales(new Credenciales(usuario, password, perfilDe(empleado)));
 
 		// TRANSACCIÓN: se guarda todo o nada
@@ -86,10 +69,41 @@ public class EmpleadoServicio {
 	}
 
 	/**
+	 * Formato correcto y que no lo tenga ya otro empleado
+	 */
+	public void comprobarNif(String nifNie) throws SQLException {
+		Validador.comprobarNifNie(nifNie);
+		if (empleadoDAO.existeNif(nifNie)) {
+			throw new IllegalArgumentException("ya hay un empleado con ese NIF/NIE.");
+		}
+	}
+
+	public void comprobarUsuario(String usuario) throws SQLException {
+		comprobarCredencial(usuario, "el usuario");
+		if (credencialesDAO.existeUsuario(usuario)) {
+			throw new IllegalArgumentException("el nombre de usuario '" + usuario + "' ya existe.");
+		}
+	}
+
+	public void comprobarPassword(String password) {
+		comprobarCredencial(password, "la contraseña");
+	}
+
+	/**
 	 * Devuelve la ficha del cirujano con ese usuario, o null si no es cirujano
 	 */
 	public Cirujano verFichaCirujano(String usuario) throws SQLException {
 		return empleadoDAO.buscarCirujanoPorUsuario(usuario);
+	}
+
+	// Usuario y contraseña: sin espacios y como mucho 30 caracteres (lo que cabe en la BD)
+	private void comprobarCredencial(String texto, String campo) {
+		if (Validador.estaVacio(texto) || texto.contains(" ")) {
+			throw new IllegalArgumentException(campo + " no puede estar en blanco ni tener espacios.");
+		}
+		if (texto.length() > 30) {
+			throw new IllegalArgumentException(campo + " no puede tener más de 30 caracteres.");
+		}
 	}
 
 	// Cada tipo de empleado tiene su perfil de acceso

@@ -13,17 +13,15 @@ import java.util.Set;
 public class Historial {
 	private Long numHistoria;
 	private String descripcion;
-	
-	// Relación Historial - Alergias
-	// Asociación (n - m)
-	// Un Historial puede tener 0, 1 o muchas Alergias, y una misma Alergia
-	// (que es un catálogo) puede aparecer en muchos Historiales.
-	// OJO: el Historial se guarda en la BD, pero las Alergias NO: viven en ficheros .dat,
-	// y el vínculo historial -> alergias también (historiales/historial_<num>.dat)
+
+	// Relación Historial - Alergias (n - m)
+	// Un historial puede tener 0, 1 o muchas alergias
+	// Y una misma alergia (es un catálogo) puede estar en muchos historiales
+	// OJO: el historial se guarda en la BD, pero las alergias no: van en ficheros .dat
+	// Qué alergias tiene cada historial también va en fichero (historiales/historial_<num>.dat)
 	private Set<Alergia> listaAlergias;
 
 	public Historial(long numHistoria, String descripcion) {
-		super();
 		this.numHistoria = numHistoria;
 		this.descripcion = descripcion;
 		this.listaAlergias = new LinkedHashSet<>();

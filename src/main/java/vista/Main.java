@@ -1,3 +1,10 @@
+/**
+ * Clase Main.java
+ *
+ * @author GUILLERMO MEANA GONZÁLEZ
+ * @version 1.0
+ */
+
 package vista;
 
 import java.io.IOException;
@@ -6,7 +13,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import java.util.*;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Scanner;
+import java.util.Set;
 
 import dao.ConexionBD;
 import entidades.*;
@@ -15,68 +26,58 @@ import servicio.AlergiaServicio;
 import servicio.EmpleadoServicio;
 import servicio.PacienteServicio;
 import servicio.SesionServicio;
+import servicio.Validador;
 
 public class Main {
-
-    // Variables estáticas
+    // Capa de vista: solo pide datos y enseña resultados
+    // Toda la lógica (validar, guardar, buscar...) la hacen los servicios
     static Scanner sc = new Scanner(System.in);
+
     // Servicios: la vista solo habla con ellos, nunca con los DAO
     static SesionServicio sesionServicio = new SesionServicio();
     static EmpleadoServicio empleadoServicio = new EmpleadoServicio();
     static AlergiaServicio alergiaServicio = new AlergiaServicio();
     static PacienteServicio pacienteServicio = new PacienteServicio();
+
     // Formato de las fechas que escribe el usuario
     // STRICT hace que fechas imposibles como 31/02/2000 den error en vez de ajustarse solas
     static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
 
     public static void main(String[] args) {
-        menuPrincipal();
+        try {
+            menuPrincipal();
+        } catch (NoSuchElementException e) {
+            // Salta si se cierra la entrada (por ejemplo con Ctrl+D) y ya no hay nada que leer
+            System.out.println("No hay más datos de entrada. Saliendo del programa...");
+        } finally {
+            // Pase lo que pase, cerramos la única conexión con la BD antes de salir
+            ConexionBD.cerrarConexion();
+        }
     }
+
+    // ---------- MENÚS ----------
 
     private static void menuPrincipal() {
         System.out.println("Bienvenido, Invitado. Por favor, introduzca sus datos para iniciar sesión.");
-        int opcion = 0;
-
+        int opcion;
         do {
-            // Menú principal
             System.out.println("--- Bienvenido a la clínica ---");
             System.out.println("1. Iniciar sesión");
             System.out.println("2. Salir");
             System.out.println("-------------------------------");
-            System.out.println("Introduce una opción: ");
-            try {
-                opcion = sc.nextInt();
-                sc.nextLine();
-
-                switch (opcion) {
-                    case 1:
-                        login();
-                        break;
-                    case 2:
-                        System.out.println("Saliendo del programa...");
-                        // Cerramos la única conexión con la BD antes de salir
-                        ConexionBD.cerrarConexion();
-                        break;
-                    default:
-                        System.out.println("Por favor, introduce un número válido (1 - 2).");
-                        break;
-                }
-            } catch (Exception e) {
-                System.out.println("Por favor, introduzca un número válido (1 - 2).");
-                // Limpiamos el scanner para evitar un bucle infinito
-                sc.nextLine();
+            opcion = leerEntero("Introduzca una opción (1 - 2):");
+            switch (opcion) {
+                case 1 -> login();
+                case 2 -> System.out.println("Saliendo del programa...");
+                default -> System.out.println("Por favor, introduzca un número válido (1 - 2).");
             }
-
         } while (opcion != 2);
     }
 
     private static void login() {
-        // Pedimos los datos de inicio de sesión
-        System.out.print("Nombre de usuario: ");
-        String usuario = sc.nextLine().trim();
-        System.out.print("Contraseña: ");
-        String password = sc.nextLine().trim();
+        String usuario = leerTexto("Nombre de usuario:");
+        String password = leerTexto("Contraseña:");
 
         // Las comprobaciones las hace el servicio
         try {
@@ -84,7 +85,7 @@ public class Main {
                 System.out.println("Bienvenido/a, " + sesionServicio.getSesionActual().getNombre() + ".");
                 subMenu();
             } else {
-                System.out.println("Algunas de sus credenciales son incorrectas, inténtelo de nuevo");
+                System.out.println("Algunas de sus credenciales son incorrectas, inténtelo de nuevo.");
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Error: " + e.getMessage());
@@ -95,244 +96,190 @@ public class Main {
 
     private static void subMenu() {
         // Dependiendo del perfil el usuario puede hacer una cosa u otra
-        Perfil perfil = sesionServicio.getSesionActual().getPerfil();
-        if (perfil == Perfil.SECRETARIADO) {
-            accionesSecretariado();
-        } else if (perfil == Perfil.ENFERMERIA) {
-            accionesEnfermeria();
-        } else if (perfil == Perfil.CIRUGIA) {
-            accionesCirugia();
-        } else if (perfil == Perfil.ADMIN) {
-            accionesAdmin();
+        switch (sesionServicio.getSesionActual().getPerfil()) {
+            case SECRETARIADO -> accionesSecretariado();
+            case ENFERMERIA -> accionesEnfermeria();
+            case CIRUGIA -> accionesCirugia();
+            case ADMIN -> accionesAdmin();
+            default -> System.out.println("Perfil sin acciones disponibles.");
         }
     }
 
     private static void accionesAdmin() {
         // El admin puede hacer lo de Secretariado y lo de Enfermería
-        // Repetimos el menú hasta que cierre sesión
-        while (sesionServicio.getSesionActual().getPerfil() == Perfil.ADMIN) {
+        int opcion;
+        do {
             System.out.println("--- MENÚ ADMINISTRADOR ---");
             System.out.println("1. Acciones de Secretariado");
             System.out.println("2. Acciones de Enfermería");
             System.out.println("3. Cerrar sesión");
-            System.out.println("Por favor, introduzca un número para escoger la acción:");
-            int opcion = -1;
-            try {
-                opcion = sc.nextInt();
-                sc.nextLine();
-            } catch (InputMismatchException e) {
-                // Limpiamos el scanner para evitar un bucle infinito
-                sc.nextLine();
-            }
+            opcion = leerEntero("Introduzca la opción a elegir (1 - 3):");
             switch (opcion) {
-                case 1:
-                    accionesSecretariado();
-                    break;
-                case 2:
-                    accionesEnfermeria();
-                    break;
-                case 3:
-                    logout();
-                    break;
-                default:
-                    System.out.println("Introduzca un número válido (1 - 3)");
-                    break;
+                case 1 -> accionesSecretariado();
+                case 2 -> accionesEnfermeria();
+                case 3 -> logout();
+                default -> System.out.println("Introduzca un número válido (1 - 3).");
             }
-        }
-    }
-
-    private static void accionesCirugia() {
-        // Menú cirugía
-        int opcion = -1;
-        do {
-            System.out.println("--- MENÚ CIRUGÍA ---");
-            System.out.println("1. Ver mi ficha");
-            System.out.println("2. Cerrar sesión");
-            opcion = leerEntero("Introduzca la opción a elegir (1 - 2):");
-            switch (opcion) {
-                case 1:
-                    verFicha();
-                    break;
-                case 2:
-                    logout();
-                    break;
-                default:
-                    System.out.println("Introduzca un número válido (1 - 2).");
-                    break;
-            }
-        } while (opcion != 2);
+        } while (opcion != 3);
     }
 
     private static void accionesSecretariado() {
         // Gestiona los datos de los empleados y de los pacientes
-        int opcion = -1;
+        int opcion;
         do {
             System.out.println("--- MENÚ SECRETARIADO ---");
             System.out.println("1. Dar de alta a un nuevo empleado");
             System.out.println("2. Nuevo paciente");
             System.out.println("3. Modificar paciente");
             System.out.println("4. Buscar pacientes");
-            System.out.println("5. Cerrar sesión");
+            System.out.println("5. " + textoSalir());
             System.out.println("----------------------------");
-            opcion = leerEntero("Por favor, escriba una opción (1 - 5):");
-
+            opcion = leerEntero("Introduzca la opción a elegir (1 - 5):");
             switch (opcion) {
-                case 1:
-                    darAlta();
-                    break;
-                case 2:
-                    nuevoPaciente();
-                    break;
-                case 3:
-                    modificarPaciente();
-                    break;
-                case 4:
-                    buscarPacientes();
-                    break;
-                case 5:
-                    logout();
-                    break;
-                default:
-                    System.out.println("Por favor, introduce un número válido (1 - 5).");
-                    break;
+                case 1 -> darAlta();
+                case 2 -> nuevoPaciente();
+                case 3 -> modificarPaciente();
+                case 4 -> buscarPacientes();
+                case 5 -> salir();
+                default -> System.out.println("Introduzca un número válido (1 - 5).");
             }
         } while (opcion != 5);
     }
 
     private static void accionesEnfermeria() {
-        // Menú enfermería
-        int opcion = 0;
+        // Gestiona el catálogo de alergias (ficheros .dat)
+        int opcion;
         do {
             System.out.println("--- MENÚ ENFERMERÍA ---");
             System.out.println("1. Ver alergias");
             System.out.println("2. Nueva alergia a medicamento");
             System.out.println("3. Editar alergia");
-            System.out.println("4. Cerrar sesión");
-            System.out.println("Introduzca la opción a elegir (1 - 4):");
-            try {
-                opcion = sc.nextInt();
-                sc.nextLine();
-            } catch (InputMismatchException e) {
-                System.out.println("Por favor, introduzca un número válido (1 - 4)");
-            }
+            System.out.println("4. " + textoSalir());
+            opcion = leerEntero("Introduzca la opción a elegir (1 - 4):");
             switch (opcion) {
-                case 1:
-                    verAlergias();
-                    break;
-                case 2:
-                    nuevaAlergia();
-                    break;
-                case 3:
-                    // Pedimos al usuario el ID a cambiar
-                    editarAlergia(leerEntero("Introduzca el ID a cambiar:"));
-                    break;
-                case 4:
-                    logout();
-                    break;
-                default:
-                    System.out.println("Introduzca un número válido (1 - 4).");
-                    break;
+                case 1 -> verAlergias();
+                case 2 -> nuevaAlergia();
+                case 3 -> editarAlergia();
+                case 4 -> salir();
+                default -> System.out.println("Introduzca un número válido (1 - 4).");
             }
         } while (opcion != 4);
     }
 
+    private static void accionesCirugia() {
+        int opcion;
+        do {
+            System.out.println("--- MENÚ CIRUGÍA ---");
+            System.out.println("1. Ver mi ficha");
+            System.out.println("2. Cerrar sesión");
+            opcion = leerEntero("Introduzca la opción a elegir (1 - 2):");
+            switch (opcion) {
+                case 1 -> verFicha();
+                case 2 -> logout();
+                default -> System.out.println("Introduzca un número válido (1 - 2).");
+            }
+        } while (opcion != 2);
+    }
+
+    // El admin entra a Secretariado y Enfermería desde su menú
+    // Así que al salir de ellos vuelve a su menú en vez de cerrar sesión
+    private static boolean esAdmin() {
+        return sesionServicio.getSesionActual().getPerfil() == Perfil.ADMIN;
+    }
+
+    private static String textoSalir() {
+        return esAdmin() ? "Volver al menú de administrador" : "Cerrar sesión";
+    }
+
+    private static void salir() {
+        if (!esAdmin()) {
+            logout();
+        }
+    }
+
+    private static void logout() {
+        // La sesión vuelve a ser de Invitado
+        sesionServicio.logout();
+        System.out.println("Sesión cerrada. Hasta pronto.");
+    }
+
+    // ---------- CU2: ALTA DE EMPLEADOS ----------
+
     private static void darAlta() {
         // Primero pedimos los datos comunes. El ID lo genera la BD
         System.out.println("--- NUEVO ALTA ---");
-        String nombre = leerTexto("Introduzca el nombre:");
-        String apellidos = leerTexto("Introduzca los apellidos:");
-        String telefono = leerTexto("Introduzca el teléfono:");
-        String email = leerTexto("Introduzca el email:");
-        String nifNie = leerTexto("Introduzca el NIF / NIE:").toUpperCase();
-        String direccion = leerTexto("Introduzca la dirección:");
+        // Cada dato se comprueba nada más escribirlo, y si está mal se vuelve a pedir solo ese
+        String nombre = leerValidado("Introduzca el nombre:", texto -> Validador.comprobarObligatorio(texto, "el nombre"));
+        String apellidos = leerValidado("Introduzca los apellidos:", texto -> Validador.comprobarObligatorio(texto, "los apellidos"));
+        String telefono = leerValidado("Introduzca el teléfono:", Validador::comprobarTelefono);
+        String email = leerValidado("Introduzca el email:", Validador::comprobarEmail);
+        String nifNie = leerNif("Introduzca el NIF / NIE:", empleadoServicio::comprobarNif);
+        String direccion = leerValidado("Introduzca la dirección:", texto -> Validador.comprobarObligatorio(texto, "la dirección"));
 
-        // Pedimos al usuario el tipo de Empleado
+        // Después los datos propios de cada tipo de empleado
         System.out.println("--------------");
         System.out.println("1. Cirujano");
         System.out.println("2. Secretariado");
-        System.out.println("3. Enfermeria");
-        int opcion = leerEntero("Por favor, introduzca el tipo de empleado (1 - 3):");
-        switch (opcion) {
-            case 1:
-                // CIRUJANO
-                Set<Especialidad> lista = seleccionarEspecialidades();
-                crearCredenciales(new Cirujano(
-                        null, nombre, apellidos, telefono, email, nifNie, direccion, lista));
-                break;
-            case 2:
-                // SECRETARIADO
-                int aniosExperiencia = leerEntero("Introduzca los años de experiencia:");
-                crearCredenciales(new Secretariado(
-                        null, nombre, apellidos, telefono, email, nifNie, direccion, aniosExperiencia));
-                break;
-            case 3:
-                // ENFERMERÍA
-                System.out.println("1. A");
-                System.out.println("2. B");
-                System.out.println("3. C");
-                Categoria categoria = null;
-                while (categoria == null) {
-                    categoria = switch (leerEntero("Introduzca la categoría de la enfermería (1 - 3):")) {
-                        case 1 -> Categoria.A;
-                        case 2 -> Categoria.B;
-                        case 3 -> Categoria.C;
-                        default -> null;
-                    };
-                }
-                crearCredenciales(new Enfermeria(
-                        null, nombre, apellidos, telefono, email, nifNie, direccion, categoria));
-                break;
-            default:
-                System.out.println("Tipo de empleado no válido. Se cancela el alta.");
-                break;
+        System.out.println("3. Enfermería");
+        switch (leerEntero("Introduzca el tipo de empleado (1 - 3):")) {
+            case 1 -> crearCredenciales(new Cirujano(null, nombre, apellidos, telefono, email, nifNie,
+                    direccion, seleccionarEspecialidades()));
+            case 2 -> crearCredenciales(new Secretariado(null, nombre, apellidos, telefono, email, nifNie,
+                    direccion, leerAniosExperiencia()));
+            case 3 -> crearCredenciales(new Enfermeria(null, nombre, apellidos, telefono, email, nifNie,
+                    direccion, seleccionarCategoria()));
+            default -> System.out.println("Tipo de empleado no válido. Se cancela el alta.");
         }
     }
 
     private static Set<Especialidad> seleccionarEspecialidades() {
-        // Pedimos al usuario las distintas especialidades de cirujano
-        // Mínimo 1
-        int opcion = -1;
-        LinkedHashSet<Especialidad> lista = new LinkedHashSet<>();
-        do {
-            System.out.println("Lista de especialidades:");
-            for (Especialidad esp : Especialidad.values()) {
-                System.out.println(esp.getId() + ". " + esp);
-            }
-            System.out.println("---------");
-
-            opcion = leerEntero("Introduzca un número para añadir la especialidad (min 1, 0 para confirmar):");
-
-            // Si ha escogido 0 comprobamos que la lista no está vacía primero
-            if (opcion == 0) {
-                if (lista.isEmpty()) {
-                    System.out.println("Debes introducir una especialidad como mínimo.");
-                } else {
-                    return lista;
+        // Un cirujano tiene que tener al menos una especialidad
+        Set<Especialidad> elegidas = new LinkedHashSet<>();
+        System.out.println("Lista de especialidades:");
+        for (Especialidad especialidad : Especialidad.values()) {
+            System.out.println(especialidad.getId() + ". " + especialidad);
+        }
+        while (true) {
+            int id = leerEntero("Introduzca el número de una especialidad (0 para terminar):");
+            if (id == 0) {
+                if (!elegidas.isEmpty()) {
+                    return elegidas;
                 }
+                System.out.println("Tiene que elegir al menos una especialidad.");
+            } else if (Especialidad.desdeId(id) == null) {
+                System.out.println("No existe ninguna especialidad con el número " + id + ".");
+            } else {
+                elegidas.add(Especialidad.desdeId(id));
+                System.out.println("Especialidades elegidas: " + elegidas);
             }
+        }
+    }
 
-            // Añadimos la especialidad con ese id (si existe)
-            Especialidad elegida = Especialidad.desdeId(opcion);
-            if (elegida != null) {
-                lista.add(elegida);
-            }
+    private static int leerAniosExperiencia() {
+        int anios = leerEntero("Introduzca los años de experiencia:");
+        while (anios < 0) {
+            System.out.println("Los años de experiencia no pueden ser negativos.");
+            anios = leerEntero("Introduzca los años de experiencia:");
+        }
+        return anios;
+    }
 
-            System.out.println("Lista de especialidades añadidas:");
-            for (Especialidad esp : lista) {
-                System.out.println(esp);
+    private static Categoria seleccionarCategoria() {
+        // Repetimos hasta que elija una categoría que exista
+        while (true) {
+            switch (leerEntero("Introduzca la categoría de la enfermería (1. A, 2. B, 3. C):")) {
+                case 1 -> { return Categoria.A; }
+                case 2 -> { return Categoria.B; }
+                case 3 -> { return Categoria.C; }
+                default -> System.out.println("Categoría no válida.");
             }
-        } while (opcion != 0);
-        return lista;
+        }
     }
 
     private static void crearCredenciales(Empleado empleado) {
-        // Pedimos usuario y contraseña
-        // la validación y el guardado los hace el servicio
-        System.out.println("Introduzca un usuario para el registro:");
-        String usuario = sc.nextLine().trim();
-        System.out.println("Introduzca una contraseña:");
-        String password = sc.nextLine().trim();
-
+        // Pedimos usuario y contraseña. El guardado lo hace el servicio
+        String usuario = leerValidado("Introduzca un usuario para el registro:", empleadoServicio::comprobarUsuario);
+        String password = leerValidado("Introduzca una contraseña:", empleadoServicio::comprobarPassword);
         try {
             empleadoServicio.registrarEmpleado(empleado, usuario, password);
             System.out.println("Usuario registrado correctamente.");
@@ -343,41 +290,42 @@ public class Main {
         }
     }
 
+    // ---------- CU3: ALERGIAS ----------
+
     private static void verAlergias() {
         try {
-            // Llamamos directamente al servicio y así no tenemos que implementar nada aquí
-            // En este caso el servicio se conecta a su vez a la clase DAO
             List<Alergia> alergias = alergiaServicio.listarAlergias();
             if (alergias.isEmpty()) {
-                System.out.println("No hay ninguna Alergia guardada.");
+                System.out.println("No hay ninguna alergia guardada.");
             }
             for (Alergia alergia : alergias) {
                 System.out.println(alergia);
                 System.out.println("----------");
             }
         } catch (IOException e) {
-            System.out.println("Error de entrada / salida: " + e.getMessage());
+            System.out.println("Error al leer las alergias: " + e.getMessage());
         }
     }
 
     private static void nuevaAlergia() {
-        // Pedimos los datos al usuario de Alergia y Medicamento
+        // Pedimos los datos de la alergia y de su medicamento
         String nombreAlergia = leerTexto("Introduzca el nombre de la alergia:");
         String nombreMedicamento = leerTexto("Introduzca el nombre del medicamento:");
         String principioActivo = leerTexto("Introduzca el principio activo:");
-        int dosisMaxima = leerEntero("Introduzca la dosis máxima (en miligramos):");
+        double dosisMaxima = leerDecimal("Introduzca la dosis máxima (en miligramos):");
 
         try {
             Alergia alergia = alergiaServicio.crearAlergia(nombreAlergia, nombreMedicamento, principioActivo, dosisMaxima);
-            System.out.println("La alergia con ID " + alergia.getId() + " se ha escrito correctamente.");
+            System.out.println("La alergia con ID " + alergia.getId() + " se ha guardado correctamente.");
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (IOException e) {
-            System.out.println("Error de entrada / salida.");
+            System.out.println("Error al guardar la alergia: " + e.getMessage());
         }
     }
 
-    private static void editarAlergia(int id) {
+    private static void editarAlergia() {
+        int id = leerEntero("Introduzca el ID de la alergia a editar:");
         try {
             Alergia alergia = alergiaServicio.buscarAlergia(id);
             if (alergia == null) {
@@ -385,43 +333,25 @@ public class Main {
                 return;
             }
 
-            // Hacemos menú por si quiere cambiar más de una cosa
-            int opcion = -1;
-            do {
-                System.out.println("1. Nombre de la alergia");
-                System.out.println("2. Nombre del medicamento ");
-                System.out.println("3. Principio activo del medicamento");
-                System.out.println("4. Dosis máxima (en mg) del medicamento");
-                opcion = leerEntero("Introduzca qué variable quiere cambiar (0 para guardar cambios):");
-                switch (opcion) {
-                    case 1:
-                        System.out.println("Introduzca el nuevo nombre de la alergia:");
-                        alergia.setNombre(sc.nextLine());
-                        break;
-                    case 2:
-                        System.out.println("Introduzca el nuevo nombre del medicamento:");
-                        alergia.getMedicamento().setNombre(sc.nextLine());
-                        break;
-                    case 3:
-                        System.out.println("Introduzca el nuevo principio activo:");
-                        alergia.getMedicamento().setPrincipioActivo(sc.nextLine());
-                        break;
-                    case 4:
-                        int nuevaDosisMaxima = leerEntero("Introduzca la nueva dosis máxima (en miligramos):");
-                        if (nuevaDosisMaxima > 0) {
-                            alergia.getMedicamento().setDosisMax(nuevaDosisMaxima);
-                        } else {
-                            System.out.println("La dosis máxima tiene que ser mayor que 0.");
-                        }
-                        break;
-                }
-            } while (opcion != 0);
+            // Igual que al modificar un paciente: Enter para mantener el valor actual
+            System.out.println("--- EDITAR ALERGIA (Enter para mantener el valor actual) ---");
+            Medicamento medicamento = alergia.getMedicamento();
+            alergia.setNombre(leerTextoOMantener("Nombre de la alergia", alergia.getNombre()));
+            medicamento.setNombre(leerTextoOMantener("Nombre del medicamento", medicamento.getNombre()));
+            medicamento.setPrincipioActivo(leerTextoOMantener("Principio activo", medicamento.getPrincipioActivo()));
+            String dosis = leerTextoOMantener("Dosis máxima (en mg)", String.valueOf(medicamento.getDosisMax()));
+            try {
+                medicamento.setDosisMax(Double.parseDouble(dosis.replace(',', '.')));
+            } catch (NumberFormatException e) {
+                System.out.println("Dosis no válida, se mantiene la actual.");
+            }
 
-            // Una vez hechos los cambios, guardamos la alergia
             alergiaServicio.guardarAlergia(alergia);
-            System.out.println("Alergia con ID " + id + " cambiada y guardada correctamente.");
+            System.out.println("Alergia con ID " + id + " guardada correctamente.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
         } catch (IOException e) {
-            System.out.println("Error de entrada / salida: " + e.getMessage());
+            System.out.println("Error con el fichero de la alergia: " + e.getMessage());
         }
     }
 
@@ -430,12 +360,15 @@ public class Main {
     private static void nuevoPaciente() {
         // Pedimos los datos personales
         System.out.println("--- NUEVO PACIENTE ---");
-        String nombre = leerTexto("Introduzca el nombre completo:");
-        LocalDate fechaNac = leerFecha("Introduzca la fecha de nacimiento (dd/mm/aaaa):");
-        String telefono = leerTexto("Introduzca el teléfono:");
-        String email = leerTexto("Introduzca el email (opcional):");
+        // Igual que en el alta de empleados, cada dato se comprueba nada más escribirlo
+        String nombre = leerValidado("Introduzca el nombre completo:", texto -> Validador.comprobarObligatorio(texto, "el nombre"));
+        String fecha = leerValidado("Introduzca la fecha de nacimiento (dd/mm/aaaa):", Main::comprobarFechaNac);
+        LocalDate fechaNac = LocalDate.parse(fecha, FORMATO_FECHA);
+        String telefono = leerValidado("Introduzca el teléfono:", Validador::comprobarTelefono);
+        String email = leerValidado("Introduzca el email (opcional):", pacienteServicio::comprobarEmail);
         String direccion = leerTexto("Introduzca la dirección (opcional):");
-        String nifNie = leerTexto("Introduzca el NIF / NIE:").toUpperCase();
+        // Un paciente nuevo no tiene id todavía, así que no hay que excluir a nadie (0)
+        String nifNie = leerNif("Introduzca el NIF / NIE:", texto -> pacienteServicio.comprobarNif(texto, 0));
 
         // Su historial. El nº de historia (0 de momento) lo genera la BD al guardarlo
         Historial historial = new Historial(0, leerTexto("Introduzca la descripción del historial:"));
@@ -446,7 +379,7 @@ public class Main {
         try {
             pacienteServicio.crearPaciente(paciente);
             System.out.println("Paciente registrado con ID " + paciente.getId()
-                    + " y nº de historia " + paciente.getHistorial().getNumHistoria() + ".");
+                    + " y nº de historia " + historial.getNumHistoria() + ".");
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (SQLException e) {
@@ -469,17 +402,15 @@ public class Main {
             // Si el usuario pulsa Enter sin escribir nada, se mantiene
             System.out.println("--- MODIFICAR PACIENTE (Enter para mantener el valor actual) ---");
             paciente.setNombre(leerTextoOMantener("Nombre completo", paciente.getNombre()));
-            String fechaActual = paciente.getFechaNac().format(FORMATO_FECHA);
-            String fecha = leerTextoOMantener("Fecha de nacimiento (dd/mm/aaaa)", fechaActual);
-            try {
-                paciente.setFechaNac(LocalDate.parse(fecha, FORMATO_FECHA));
-            } catch (DateTimeParseException e) {
-                System.out.println("Fecha no válida, se mantiene la actual.");
-            }
-            paciente.setTelefono(leerTextoOMantener("Teléfono", paciente.getTelefono()));
-            paciente.setEmail(leerTextoOMantener("Email", paciente.getEmail()));
+            String fecha = leerValidadoOMantener("Fecha de nacimiento (dd/mm/aaaa)",
+                    paciente.getFechaNac().format(FORMATO_FECHA), Main::comprobarFechaNac);
+            paciente.setFechaNac(LocalDate.parse(fecha, FORMATO_FECHA));
+            paciente.setTelefono(leerValidadoOMantener("Teléfono", paciente.getTelefono(), Validador::comprobarTelefono));
+            paciente.setEmail(leerValidadoOMantener("Email", paciente.getEmail(), pacienteServicio::comprobarEmail));
             paciente.setDireccion(leerTextoOMantener("Dirección", paciente.getDireccion()));
-            paciente.setNifNie(leerTextoOMantener("NIF / NIE", paciente.getNifNie()).toUpperCase());
+            // Al comprobar el NIF excluimos al propio paciente, que ya lo tiene
+            paciente.setNifNie(leerValidadoOMantener("NIF / NIE", paciente.getNifNie(),
+                    texto -> pacienteServicio.comprobarNif(texto.toUpperCase(), id)).toUpperCase());
             Historial historial = paciente.getHistorial();
             historial.setDescripcion(leerTextoOMantener("Descripción del historial", historial.getDescripcion()));
 
@@ -511,9 +442,6 @@ public class Main {
 
         try {
             List<Paciente> pacientes = pacienteServicio.buscarPacientes(nombre, telefono, email, nifNie);
-            if (pacientes.isEmpty()) {
-                System.out.println("No hay ningún paciente que cumpla esos criterios.");
-            }
             for (Paciente paciente : pacientes) {
                 mostrarPaciente(paciente);
             }
@@ -526,7 +454,7 @@ public class Main {
     }
 
     /**
-     * Enseña el catálogo de alergias y deja elegir varias por su ID (0 para terminar)
+     * Enseña el catálogo de alergias y deja elegir varias por su ID
      */
     private static Set<Alergia> pedirAlergias() {
         Set<Alergia> elegidas = new LinkedHashSet<>();
@@ -541,18 +469,16 @@ public class Main {
                 System.out.println(alergia.getId() + ". " + alergia.getNombre()
                         + " (" + alergia.getMedicamento().getNombre() + ")");
             }
-            int id;
-            do {
-                id = leerEntero("Introduzca el ID de una alergia del paciente (0 para terminar):");
-                if (id != 0) {
-                    Alergia alergia = alergiaServicio.buscarAlergia(id);
-                    if (alergia == null) {
-                        System.out.println("No existe ninguna alergia con ID " + id + ".");
-                    } else {
-                        elegidas.add(alergia);
-                    }
+            int id = leerEntero("Introduzca el ID de una alergia del paciente (0 para terminar):");
+            while (id != 0) {
+                Alergia alergia = alergiaServicio.buscarAlergia(id);
+                if (alergia == null) {
+                    System.out.println("No existe ninguna alergia con ID " + id + ".");
+                } else {
+                    elegidas.add(alergia);
                 }
-            } while (id != 0);
+                id = leerEntero("Introduzca el ID de otra alergia (0 para terminar):");
+            }
         } catch (IOException e) {
             System.out.println("Error al leer las alergias: " + e.getMessage());
         }
@@ -582,7 +508,7 @@ public class Main {
         for (Alergia alergia : historial.getListaAlergias()) {
             Medicamento medicamento = alergia.getMedicamento();
             System.out.println("  - " + alergia.getNombre() + ": " + medicamento.getNombre()
-                    + " (" + medicamento.getPrincipioActivo() + ", máx. " + medicamento.getDosisMax() + " mg/día)");
+                    + " (" + medicamento.getPrincipioActivo() + ", máx. " + medicamento.getDosisMax() + " mg)");
         }
     }
 
@@ -611,17 +537,30 @@ public class Main {
     }
 
     // ---------- LECTURA DE DATOS ----------
+    // Leemos siempre la línea entera con nextLine() y luego la convertimos
+    // Así no se queda ningún salto de línea en el buffer, como pasaba con nextInt()
 
     /**
      * Pide un número entero hasta que el usuario escriba uno válido
-     * Leemos la línea entera con nextLine() y la convertimos a número
-     * Así no se queda ningún salto de línea en el buffer, como pasa con nextInt()
      */
     private static int leerEntero(String mensaje) {
         while (true) {
-            System.out.println(mensaje);
             try {
-                return Integer.parseInt(sc.nextLine().trim());
+                return Integer.parseInt(leerTexto(mensaje));
+            } catch (NumberFormatException e) {
+                System.out.println("Por favor, introduzca un número entero válido.");
+            }
+        }
+    }
+
+    /**
+     * Pide un número con decimales hasta que el usuario escriba uno válido
+     * Acepta tanto 12.5 como 12,5
+     */
+    private static double leerDecimal(String mensaje) {
+        while (true) {
+            try {
+                return Double.parseDouble(leerTexto(mensaje).replace(',', '.'));
             } catch (NumberFormatException e) {
                 System.out.println("Por favor, introduzca un número válido.");
             }
@@ -643,23 +582,57 @@ public class Main {
     }
 
     /**
-     * Pide una fecha en formato dd/mm/aaaa hasta que el usuario escriba una válida
+     * Pide un dato hasta que pase la comprobación
+     * Si no la pasa, enseña el motivo y vuelve a pedir solo ese dato
      */
-    private static LocalDate leerFecha(String mensaje) {
+    private static String leerValidado(String mensaje, Comprobacion comprobacion) {
         while (true) {
+            String texto = leerTexto(mensaje);
             try {
-                return LocalDate.parse(leerTexto(mensaje), FORMATO_FECHA);
-            } catch (DateTimeParseException e) {
-                System.out.println("Fecha no válida. Use el formato dd/mm/aaaa.");
+                comprobacion.comprobar(texto);
+                return texto;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
+            } catch (SQLException e) {
+                // Si la BD falla no tiene sentido repetir la pregunta
+                // Seguimos, y el error volverá a salir al guardar
+                System.out.println("Error en la base de datos: " + e.getMessage());
+                return texto;
             }
         }
     }
 
-    private static void logout() {
-        // La sesión vuelve a ser de Invitado
-        // La lógica la implementa la capa de servicios
-        // Aquí en vista lo llamamos
-        sesionServicio.logout();
-        System.out.println("Sesión cerrada. Hasta pronto.");
+    /**
+     * Como leerTextoOMantener, pero comprobando el dato nuevo
+     * Si se deja vacío se mantiene el actual, que ya era válido
+     */
+    private static String leerValidadoOMantener(String campo, String valorActual, Comprobacion comprobacion) {
+        String texto = leerValidado(campo + " [" + valorActual + "]:", nuevo -> {
+            if (!nuevo.isEmpty()) {
+                comprobacion.comprobar(nuevo);
+            }
+        });
+        return texto.isEmpty() ? valorActual : texto;
+    }
+
+    // El NIF lo pasamos siempre a mayúsculas, así da igual cómo lo escriba el usuario
+    private static String leerNif(String mensaje, Comprobacion comprobacion) {
+        return leerValidado(mensaje, texto -> comprobacion.comprobar(texto.toUpperCase())).toUpperCase();
+    }
+
+    // Formato dd/mm/aaaa y que no sea una fecha futura
+    private static void comprobarFechaNac(String texto) {
+        try {
+            pacienteServicio.comprobarFechaNac(LocalDate.parse(texto, FORMATO_FECHA));
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("fecha no válida, use el formato dd/mm/aaaa.");
+        }
+    }
+
+    // Una comprobación de un dato: si no es válido, lanza IllegalArgumentException con el motivo
+    // Es una interfaz funcional (un solo método), así que la podemos escribir con una lambda
+    // o con una referencia a método, como Validador::comprobarTelefono
+    private interface Comprobacion {
+        void comprobar(String texto) throws SQLException;
     }
 }
