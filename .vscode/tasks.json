@@ -1,0 +1,35 @@
+{
+    // Tareas de Maven para VS Code: Ctrl+Shift+B = compilar; Ctrl+Shift+P > "Tasks: Run Task" = el resto.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Maven: compilar",
+            "type": "shell",
+            "command": "mvn -B compile",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$javac"
+        },
+        {
+            "label": "Maven: limpiar y empaquetar (jar)",
+            "type": "shell",
+            "command": "mvn -B clean package",
+            "group": "build",
+            "problemMatcher": "$javac"
+        },
+        {
+            "label": "Maven: instalar (copia el jar a ~/.m2)",
+            "type": "shell",
+            "command": "mvn -B clean install",
+            "group": "build",
+            "problemMatcher": "$javac"
+        },
+        {
+            "label": "Ejecutar aplicacion (vista.Main)",
+            "type": "shell",
+            "command": "mvn -B -q compile; java -cp \"target/classes;${env:USERPROFILE}/.m2/repository/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.jar\" vista.Main",
+            "group": "test",
+            "presentation": { "reveal": "always", "focus": true, "panel": "dedicated" },
+            "problemMatcher": []
+        }
+    ]
+}

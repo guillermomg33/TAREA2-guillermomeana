@@ -1,0 +1,14 @@
+{
+    // F5 ejecuta/depura la aplicacion de consola con Java 27.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Clinica (vista.Main)",
+            "request": "launch",
+            "mainClass": "vista.Main",
+            "projectName": "TAREA2_guillermomeana",
+            "console": "integratedTerminal"
+        }
+    ]
+}
